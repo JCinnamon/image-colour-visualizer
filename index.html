@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Image Visualizer — Vis-O-Matic</title>
+  <title>Image Colour Visualizer — Vis-O-Matic</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
 <meta name="description" content="Visualize image colours from hex, RGB, HSL, or HSV values. Paste colours or upload a CSV. K-means clustering, multiple views, export PNG or CSV.">
-<meta property="og:title" content="Image Visualizer — Vis-O-Matic">
+<meta property="og:title" content="Image Colour Visualizer — Vis-O-Matic">
 <meta property="og:description" content="Browser-based tool for visualizing colour data Accepts hex, RGB, HSL, HSV. No installation required.">
 <meta property="og:url" content="https://www.jonathancinnamon.com/image-colour-visualizer/">
 <meta property="og:type" content="website">
@@ -489,12 +489,7 @@
 #sidebarGrip:hover,#sidebarGrip.dragging{background:var(--accent);opacity:.35}
 
 /* ── Collapsible sidebar sections ──────────────────────────────────── */
-#inputSection > summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:.35rem}
-#inputSection > summary::-webkit-details-marker{display:none}
-#inputSection > summary::before{content:'\25be';color:var(--accent);font-size:.7rem;line-height:1}
-#inputSection:not([open]) > summary::before{content:'\25b8'}
-#inputSection > summary .section-label{margin:0}
-#inputSection > *:not(summary){margin-top:.5rem}
+/* (the Input section uses the same .lm-sec rules as the others) */
 
 /* ── Example veil over the paste box ───────────────────────────────── */
 .ta-wrap{position:relative;display:block}
@@ -652,6 +647,8 @@
 .sidebar{padding:.7rem .75rem; gap:.35rem}
 .lm-sec{border-bottom:1px solid var(--border); padding:.1rem 0 .45rem}
 .lm-sec:last-of-type{border-bottom:0}
+.lm-fixed{border-bottom:1px solid var(--border); padding:.3rem 0 .55rem}
+.lm-fixed > .section-label{font-size:.74rem; margin:0 0 .35rem}
 .lm-sec > summary{
   list-style:none; cursor:pointer; display:flex; align-items:center; gap:.35rem;
   padding:.32rem 0; user-select:none;
@@ -696,6 +693,37 @@
 .rail-view:hover{border-color:var(--accent); color:var(--accent)}
 .rail-view.active{background:var(--accent); border-color:var(--accent); color:#fff}
 .rail-view svg{width:13px; height:13px; display:block}
+
+/* ── Tidier left panel ─────────────────────────────────────────────── */
+/* A real chevron, dark enough to see, that turns as the section opens,
+   on a header row that lights up so it reads as something to click. */
+.lm-sec > summary{margin:0 -.4rem; padding:.36rem .4rem; border-radius:5px;
+  transition:background .12s}
+.lm-sec > summary:hover{background:var(--bg-page)}
+.lm-sec > summary::before{
+  content:''; flex:0 0 auto; width:6px; height:6px; margin:0 .3rem 0 .1rem;
+  border-right:2px solid var(--text); border-bottom:2px solid var(--text);
+  transform:rotate(45deg) translate(-1px,-1px); transition:transform .15s; font-size:0;
+}
+.lm-sec:not([open]) > summary::before{content:''; transform:rotate(-45deg)}
+.lm-sec > summary:hover::before{border-color:var(--accent)}
+.lm-sec > summary .section-label{font-size:.74rem}
+
+/* Visualize and export stay on screen however many sections are open. */
+.sb-foot{
+  position:sticky; bottom:-.7rem; margin:auto -.75rem -.7rem; padding:.6rem .75rem .7rem;
+  background:var(--white); border-top:1px solid var(--border);
+  display:flex; flex-direction:column; gap:.4rem; z-index:5;
+}
+.sb-foot #btnVisualize{margin-top:0}
+.sb-foot #exportSection .section-label{margin:.15rem 0 .25rem}
+.sb-foot #btnStats{margin-top:0}
+/* the chevron's "download"/"project" word would wrap the pair here; the
+   arrow and its tooltip say the same */
+.sb-foot .vom-split-chev i{display:none}
+
+/* CSV format: one dropdown in place of six buttons */
+.col-mode{margin-bottom:.45rem}
 
 /* ── Status box, foot of the display panel ─────────────────────────── */
 #statusBox{
@@ -1250,7 +1278,7 @@
     <!--__VOM_NAV_END__-->
 </div>
 <div class="vom-toolbar compact">
-  <h1>Image Visualizer</h1>
+  <h1>Image Colour Visualizer</h1>
   <p>Plot colour values as strips, grids, scatters and wheels</p>
 </div>
 
@@ -1298,13 +1326,16 @@
           <input type="file" id="csvFile" accept=".csv,.tsv" style="display:none">
         </div>
         <div id="csvPicker" class="hidden col-picker">
-          <div class="col-mode" style="display:grid;grid-template-columns:1fr 1fr;gap:0.25rem;margin-bottom:0.5rem">
-            <button class="col-mode-btn active" data-colmode="single">Single col</button>
-            <button class="col-mode-btn" data-colmode="rgb">R / G / B</button>
-            <button class="col-mode-btn" data-colmode="hsv">H / S / V</button>
-            <button class="col-mode-btn" data-colmode="hsl">H / S / L</button>
-            <button class="col-mode-btn" data-colmode="lab">L* / a* / b*</button>
-            <button class="col-mode-btn" data-colmode="lch">L* / C* / h</button>
+          <div class="lm-row col-mode">
+            <label for="colMode">Format</label>
+            <select id="colMode">
+              <option value="single">One column (hex, rgb(), …)</option>
+              <option value="rgb">R / G / B columns</option>
+              <option value="hsv">H / S / V columns</option>
+              <option value="hsl">H / S / L columns</option>
+              <option value="lab">L* / a* / b* columns</option>
+              <option value="lch">L* / C* / h columns</option>
+            </select>
           </div>
           <div id="singleColPicker">
             <label>Colour column</label>
@@ -1342,8 +1373,10 @@
       </div>
     </details>
 
-    <details class="lm-sec" id="viewSection" open>
-      <summary><span class="section-label">View</span><span class="lm-sum" id="sumView">Strip</span></summary>
+    <!-- The view row never folds: four buttons cost less room than a
+         header, and it is the control people reach for most. -->
+    <div class="lm-fixed" id="viewSection">
+      <span class="section-label">View</span><span class="lm-sum" id="sumView" hidden>Strip</span>
       <div class="lm-body">
         <div class="viz-type-grid">
           <button class="viz-tab active" data-viz="strip">Strip</button>
@@ -1352,7 +1385,7 @@
           <button class="viz-tab" data-viz="wheel">Wheel</button>
         </div>
       </div>
-    </details>
+    </div>
 
     <!-- Clustering -->
     <details class="lm-sec" id="clusterSection" open>
@@ -1387,7 +1420,7 @@
               <input type="checkbox" id="showBorders" checked>
               <span class="slider-track"></span>
             </label>
-            <span class="toggle-label">Show borders</span>
+            <span class="toggle-label">Separate clusters</span>
           </div>
         </div>
       </div>
@@ -1430,19 +1463,18 @@
       </div>
     </details>
 
-    <button class="btn-primary" id="btnVisualize" disabled>Visualize</button>
-
-
-    <!-- Export -->
-    <div id="exportSection" class="hidden">
-      <span class="section-label">Stats and export</span>
-      <button id="btnStats" onclick="toggleStatsDrawer()">Cluster stats</button>
-      <div class="export-row">
-        <button class="btn-secondary" id="btnExportPNG">↓ PNG</button>
-        <button class="btn-secondary" id="btnExportCSV">↓ CSV</button>
+    <div class="sb-foot" id="sbFoot">
+      <button class="btn-primary" id="btnVisualize" disabled>Visualize</button>
+      <!-- Export -->
+      <div id="exportSection" class="hidden">
+        <span class="section-label">Stats and export</span>
+        <button id="btnStats" onclick="toggleStatsDrawer()">Cluster stats</button>
+        <div class="export-row">
+          <button class="btn-secondary" id="btnExportPNG">↓ PNG</button>
+          <button class="btn-secondary" id="btnExportCSV">↓ CSV</button>
+        </div>
       </div>
     </div>
-
   </aside>
 
   <!-- ── VIZ AREA ── -->
@@ -1674,7 +1706,7 @@
 </div>
 
 <footer>
-  <strong>Image Visualizer</strong> · part of <a href="https://www.jonathancinnamon.com/vis-o-matic/">Vis-O-Matic</a>, with <a href="https://www.jonathancinnamon.com/image-cutter/">Image Cutter</a> and <a href="https://www.jonathancinnamon.com/image-colour-analyzer/">Batch Image Analyzer</a> · <a href="https://www.jonathancinnamon.com">Jonathan Cinnamon</a>, UBC Okanagan
+  <strong>Image Colour Visualizer</strong> · part of <a href="https://www.jonathancinnamon.com/vis-o-matic/">Vis-O-Matic</a>, with <a href="https://www.jonathancinnamon.com/image-cutter/">Image Cutter</a> and <a href="https://www.jonathancinnamon.com/image-colour-analyzer/">Batch Image Analyzer</a> · <a href="https://www.jonathancinnamon.com">Jonathan Cinnamon</a>, UBC Okanagan
 </footer>
 
 <script>
@@ -2290,8 +2322,6 @@ function sortColors(colors, labels, prop) {
 
 /* ── VOMV2 · strip scale ───────────────────────────────────────────── */
 
-const AXIS_H = 34;
-
 /* Which channel is the strip actually ordered by? */
 function sortChannel(prop) {
   const fixed = { hue: 'HSV_H', saturation: 'HSL_S', lightness: 'HSL_L', luminance: 'LUM',
@@ -2315,116 +2345,186 @@ function niceTicks(lo, hi, unit, target) {
   return out;
 }
 
-function drawStripAxis(ctx, sorted, W, y, opts) {
+const AXIS_H = 46;
+
+/* A reference colour for a channel value, so the scale shows what the
+   number means: the hue itself for a hue axis, grey for a lightness axis,
+   green to red for a*, and so on. */
+function channelRampColour(key, v) {
+  const e = CH[key];
+  const t = Math.max(0, Math.min(1, (v - e.min) / ((e.max - e.min) || 1)));
+  const rgb = o => `rgb(${o.r},${o.g},${o.b})`;
+  switch (key) {
+    case 'HSV_H': return `hsl(${v}, 100%, 50%)`;
+    case 'LCH_H': return rgb(labToRgb(...Object.values(lchToLab(65, 45, v))));
+    case 'RGB_R': return `rgb(${Math.round(v)},0,0)`;
+    case 'RGB_G': return `rgb(0,${Math.round(v)},0)`;
+    case 'RGB_B': return `rgb(0,0,${Math.round(v)})`;
+    case 'HSV_S': case 'HSL_S': case 'LCH_C':
+      return `hsl(20, ${Math.round(t * 100)}%, 50%)`;
+    case 'LAB_A': return rgb(labToRgb(60, v, 0));
+    case 'LAB_B': return rgb(labToRgb(70, 0, v));
+    default:      return `hsl(0, 0%, ${Math.round(t * 100)}%)`;   // V, L, L*, luminance
+  }
+}
+
+function drawStripAxis(ctx, sorted, W, y, opts, L) {
   const n = sorted.length;
-  const text = getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim() || '#6b7a8d';
-  const line = getComputedStyle(document.documentElement).getPropertyValue('--border').trim() || '#dde8ed';
+  const text = '#3d4d5c';
+  const line = '#9fb0bd';
+  L = L || stripLayout(sorted, W, false, false);
 
   ctx.save();
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, y, W, AXIS_H);
-  ctx.strokeStyle = line; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); ctx.stroke();
-  ctx.font = '10px Inter, sans-serif';
-  ctx.fillStyle = text;
+  ctx.font = '11px Inter, sans-serif';
   ctx.textBaseline = 'top';
-
-  const tick = (x, label, align) => {
-    ctx.strokeStyle = line;
-    ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, y); ctx.lineTo(Math.round(x) + 0.5, y + 6); ctx.stroke();
-    if (label == null) return;
-    ctx.fillStyle = text;
-    ctx.textAlign = align || 'center';
-    ctx.fillText(label, x, y + 9);
+  const caption = s => {
+    ctx.font = '10px Inter, sans-serif';
+    ctx.globalAlpha = 0.8; ctx.textAlign = 'left'; ctx.fillStyle = text;
+    ctx.fillText(s, 2, y + 33);
   };
 
-  /* Clustered: the primary key is the cluster, so the scale names clusters
-     and marks their boundaries. A number is only drawn where its run is wide
-     enough to hold one — a 40-cluster strip should not become a smear. */
+  /* Clustered: a band in each cluster's average colour, numbered, lined up
+     with its run of bars. */
   if (opts.clustered) {
-    let start = 0;
-    for (let i = 1; i <= n; i++) {
-      if (i === n || sorted[i].label !== sorted[start].label) {
-        const x0 = (start / n) * W, x1 = (i / n) * W;
-        if (i < n) tick(x1, null);
-        if (x1 - x0 > 16) {
-          ctx.fillStyle = text; ctx.textAlign = 'center';
-          ctx.fillText(String(sorted[start].label + 1), (x0 + x1) / 2, y + 9);
-        }
-        start = i;
+    const centroid = clusterCentroidMap(sorted);
+    ctx.font = '600 11px Inter, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const r of L.runs) {
+      const hex = centroid[r.label] || sorted[r.start].c.hex;
+      ctx.fillStyle = hex;
+      ctx.fillRect(r.x0, y + 4, Math.max(1, r.x1 - r.x0), 20);
+      if (r.x1 - r.x0 > 16) {
+        const lum = sorted.slice(r.start, r.end + 1).reduce((a, p) => a + p.c.lum, 0) / (r.end - r.start + 1);
+        ctx.fillStyle = lum > 0.45 ? '#111' : '#fff';
+        ctx.fillText(String(r.label + 1), (r.x0 + r.x1) / 2, y + 14.5);
       }
     }
-    tick(0, null); tick(W - 1, null);
-    ctx.globalAlpha = 0.75; ctx.textAlign = 'left'; ctx.fillStyle = text;
-    ctx.fillText('Cluster' + (opts.secondary ? '  ·  within cluster, by ' + opts.secondary : ''), 2, y + 21);
+    ctx.textBaseline = 'top';
+    caption('Cluster (band shows its average colour)' + (opts.secondary ? '  ·  within cluster, by ' + opts.secondary : ''));
     ctx.restore();
     return;
   }
+
+  const tick = (x, top) => {
+    ctx.strokeStyle = line; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, top); ctx.lineTo(Math.round(x) + 0.5, top + 5); ctx.stroke();
+  };
+  /* Labels are dropped rather than drawn on top of each other: one that
+     would touch the label before it is skipped. */
+  let lastRight = -Infinity;
+  const label = (x, s, top) => {
+    const w = ctx.measureText(s).width;
+    let left = x - w / 2;
+    if (left < 1) left = 1;
+    if (left + w > W - 1) left = W - 1 - w;
+    if (left < lastRight + 8) return false;
+    ctx.fillStyle = text; ctx.textAlign = 'left';
+    ctx.fillText(s, left, top);
+    lastRight = left + w;
+    return true;
+  };
 
   /* Unordered: rank is the only meaningful axis. */
   if (!opts.channel) {
+    ctx.strokeStyle = line;
+    ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); ctx.stroke();
     for (const f of [0, 0.25, 0.5, 0.75, 1]) {
       const idx = Math.round(f * (n - 1));
-      tick(f * W, String(idx + 1), f === 0 ? 'left' : f === 1 ? 'right' : 'center');
+      const x = f === 1 ? W - 1 : L.xs[idx];
+      tick(x, y);
+      label(x, String(idx + 1), y + 8);
     }
-    ctx.globalAlpha = 0.75; ctx.textAlign = 'left'; ctx.fillStyle = text;
-    ctx.fillText('Position (as entered)', 2, y + 21);
+    caption('Position (as entered)');
     ctx.restore();
     return;
   }
 
-  /* Ordered by a channel: mark where it crosses each round value. Values
-     are monotonic along the strip, so a binary search finds each crossing. */
+  /* Ordered by a channel. First a ramp: under every bar, the reference
+     colour for that bar's value. Then a tick where the values cross each
+     round number. Values are monotonic along the strip, so a binary
+     search finds each crossing. */
   const e = CH[opts.channel];
   const vals = sorted.map(p => e.get(p.c));
+  const RAMP = 9;
+  for (let i = 0; i < n; i++) {
+    ctx.fillStyle = channelRampColour(opts.channel, vals[i]);
+    ctx.fillRect(L.xs[i], y + 2, L.xe[i] - L.xs[i] + 0.5, RAMP);
+  }
   const lo = vals[0], hi = vals[n - 1];
-  const ticks = niceTicks(lo, hi, e.unit);
+  const target = Math.max(3, Math.min(9, Math.floor(W / 70)));
+  const ticks = niceTicks(lo, hi, e.unit, target);
   const at = t => {
     let a = 0, b = n - 1;
     while (a < b) { const m = (a + b) >> 1; if (vals[m] < t) a = m + 1; else b = m; }
     return a;
   };
   for (const t of ticks) {
-    const x = (at(t) / n) * W;
+    const x = L.xs[at(t)];
     const dp = Math.abs(t) < 10 && e.max <= 1 ? 2 : 0;
-    const label = t.toFixed(dp) + e.unit;
-    tick(x, label, x < 14 ? 'left' : x > W - 14 ? 'right' : 'center');
+    if (label(x, t.toFixed(dp) + e.unit, y + RAMP + 9)) tick(x, y + RAMP + 2);
   }
-  ctx.globalAlpha = 0.75; ctx.textAlign = 'left'; ctx.fillStyle = text;
-  ctx.fillText(e.space === '—' ? e.label : e.space + ' ' + e.label, 2, y + 21);
+  caption(e.space === '—' ? e.label : e.space + ' ' + e.label);
   ctx.restore();
 }
 /* ── end VOMV2 · strip scale ───────────────────────────────────────── */
 
 // ── STRIP ──
+/* Where every bar sits. Clusters are pulled apart by a small white gap
+   rather than marked with a line: a gap reads on any colour, and it is
+   still there when there are more colours than pixels across. Hover,
+   click and box-select all read positions from here, so they agree with
+   what is drawn. */
+function stripLayout(sorted, W, clustered, gapped) {
+  const n = sorted.length;
+  const runs = [0];
+  if (clustered) for (let i = 1; i < n; i++) if (sorted[i].label !== sorted[i - 1].label) runs.push(i);
+  const R = runs.length;
+  const g = (gapped && R > 1) ? Math.max(1, Math.min(4, Math.floor((W * 0.12) / (R - 1)))) : 0;
+  const inner = W - g * (R - 1);
+  const xs = new Float64Array(n), xe = new Float64Array(n);
+  let r = 0;
+  for (let i = 0; i < n; i++) {
+    while (r + 1 < R && runs[r + 1] <= i) r++;
+    xs[i] = (i / n) * inner + r * g;
+    xe[i] = ((i + 1) / n) * inner + r * g;
+  }
+  const runList = runs.map((s, k) => {
+    const e = (k + 1 < R ? runs[k + 1] : n) - 1;
+    return { start: s, end: e, label: sorted[s] ? sorted[s].label : 0, x0: xs[s], x1: xe[e] };
+  });
+  return { n, W, xs, xe, runs: runList, gap: g };
+}
+
+/* Bar under canvas x (canvas pixels). A point in a gap goes to the nearer
+   neighbour. */
+function stripIndexFromX(L, x) {
+  const { n, xs, xe } = L;
+  if (!n) return -1;
+  let a = 0, b = n - 1;
+  while (a < b) { const m = (a + b + 1) >> 1; if (xs[m] <= x) a = m; else b = m - 1; }
+  if (x > xe[a] && a + 1 < n && (xs[a + 1] - x) < (x - xe[a])) return a + 1;
+  return a;
+}
+
 function renderStrip(canvas, sorted, numClusters, showBorders, axisOpts) {
   const n = sorted.length;
   const W = canvas.width;
   const showAxis = !!(axisOpts && axisOpts.show);
   const H = canvas.height - (showAxis ? AXIS_H : 0);
   const ctx = canvas.getContext('2d');
+  const clustered = !!(axisOpts && axisOpts.clustered);
+  const L = stripLayout(sorted, W, clustered, clustered && showBorders);
+  canvas._strip = L;
   ctx.clearRect(0, 0, W, canvas.height);
+  if (L.gap) { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H); }
 
-  // First pass: fill all colour bars
   for (let i = 0; i < n; i++) {
-    const x0 = (i / n) * W;
-    const x1 = ((i + 1) / n) * W;
     ctx.fillStyle = sorted[i].c.hex;
-    ctx.fillRect(x0, 0, x1 - x0 + 0.5, H);
-  }
-
-  // Second pass: cluster dividers on top (bars wide enough to be visible)
-  if (showBorders && (W / n) > 1) {
-    for (let i = 1; i < n; i++) {
-      if (sorted[i].label === sorted[i - 1].label) continue;
-      const x = Math.round((i / n) * W);
-      const avgLum = (sorted[i - 1].c.lum + sorted[i].c.lum) / 2;
-      // Draw white then black 1px lines — visible on any background
-      ctx.fillStyle = 'rgba(255,255,255,0.9)';
-      ctx.fillRect(x - 1, 0, 1, H);
-      ctx.fillStyle = avgLum > 0.25 ? 'rgba(0,0,0,0.85)' : 'rgba(255,255,255,0.7)';
-      ctx.fillRect(x, 0, 1, H);
-    }
+    /* Overdraw half a pixel to hide seams, but never into a gap. */
+    const over = (i + 1 < n && sorted[i + 1].label === sorted[i].label) || !L.gap ? 0.5 : 0;
+    ctx.fillRect(L.xs[i], 0, L.xe[i] - L.xs[i] + over, H);
   }
 
   /* The selection marks itself and nothing else changes — the set you are
@@ -2436,7 +2536,7 @@ function renderStrip(canvas, sorted, numClusters, showBorders, axisOpts) {
     const mk = 4;
     for (let i = 0; i < n; i++) {
       if (!state.selection.has(sorted[i].uid)) continue;
-      const x0 = (i / n) * W, w = Math.max(1.5, ((i + 1) / n) * W - x0);
+      const x0 = L.xs[i], w = Math.max(1.5, L.xe[i] - x0);
       ctx.fillStyle = 'rgba(8,20,30,0.9)';
       ctx.fillRect(x0, 0, w, mk);
       ctx.fillRect(x0, H - mk, w, mk);
@@ -2447,83 +2547,100 @@ function renderStrip(canvas, sorted, numClusters, showBorders, axisOpts) {
     ctx.restore();
   }
 
-  if (showAxis) drawStripAxis(ctx, sorted, W, H, axisOpts);
+  if (showAxis) drawStripAxis(ctx, sorted, W, H, axisOpts, L);
 }
 
 // ── GRID ──
+/* Tile positions. With clusters separated, each cluster starts on a new
+   row and a small gap opens between clusters, so a cluster is a block you
+   can see without any outline. */
+const GRID_GAP = 8;
+function gridLayout(sorted, W, separate) {
+  const n = sorted.length;
+  const targetTile = Math.max(8, Math.min(48, Math.round(W / Math.ceil(Math.sqrt(n || 1)))));
+  const cols = Math.max(1, Math.floor(W / targetTile));
+  const tile = Math.floor(W / cols);
+  const px = new Float64Array(n), py = new Float64Array(n);
+  const rows = [];                 // { y, start, len }
+  let y = 0, col = 0, row = null;
+  for (let i = 0; i < n; i++) {
+    const newCluster = separate && i > 0 && sorted[i].label !== sorted[i - 1].label;
+    if (!row || col >= cols || newCluster) {
+      if (row) y += tile + (newCluster ? GRID_GAP : 0);
+      row = { y, start: i, len: 0 };
+      rows.push(row);
+      col = 0;
+    }
+    px[i] = col * tile; py[i] = y;
+    row.len++; col++;
+  }
+  const height = rows.length ? y + tile : tile;
+  return { n, cols, tile, px, py, rows, height };
+}
+
+function gridIndexFromXY(G, x, y) {
+  const rows = G.rows;
+  if (!rows.length) return -1;
+  let a = 0, b = rows.length - 1;
+  while (a < b) { const m = (a + b + 1) >> 1; if (rows[m].y <= y) a = m; else b = m - 1; }
+  const r = rows[a];
+  if (y < r.y || y >= r.y + G.tile) return -1;
+  const c = Math.floor(x / G.tile);
+  return (c >= 0 && c < r.len) ? r.start + c : -1;
+}
+
 function renderGrid(canvas, sorted, showBorders) {
   const n = sorted.length;
   const W = canvas.width;
+  const separate = showBorders && enableClustering.checked && new Set(sorted.map(p => p.label)).size > 1;
+  const G = gridLayout(sorted, W, separate);
+  canvas._grid = G;
+  canvas.height = G.height;
   const ctx = canvas.getContext('2d');
-
-  // Compute tile size: target roughly square overall, tile 8–48px
-  const targetTile = Math.max(8, Math.min(48, Math.round(W / Math.ceil(Math.sqrt(n)))));
-  const cols = Math.max(1, Math.floor(W / targetTile));
-  const tile = Math.floor(W / cols);
-  const rows = Math.ceil(n / cols);
-  canvas.height = rows * tile;
   ctx.clearRect(0, 0, W, canvas.height);
+  if (separate) { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, canvas.height); }
+  const tile = G.tile;
 
-  // First pass: fill colour tiles
   for (let i = 0; i < n; i++) {
-    const col = i % cols, row = Math.floor(i / cols);
     ctx.fillStyle = sorted[i].c.hex;
-    ctx.fillRect(col * tile, row * tile, tile, tile);
+    ctx.fillRect(G.px[i], G.py[i], tile, tile);
+  }
+
+  /* Each cluster's number, small, in its first tile, on a chip that
+     stays readable over any colour. */
+  if (separate && tile >= 14) {
+    ctx.save();
+    ctx.font = '600 10px Inter, sans-serif';
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+    /* Top right of the cluster's first row, clear of the plot controls
+       that float over the left edge. */
+    for (const row of G.rows) {
+      const i = row.start;
+      if (i > 0 && sorted[i].label === sorted[i - 1].label) continue;
+      const t = String(sorted[i].label + 1);
+      const w = Math.max(14, ctx.measureText(t).width + 6);
+      const x = G.px[i + row.len - 1] + tile - w - 2;
+      ctx.fillStyle = 'rgba(255,255,255,0.88)';
+      ctx.fillRect(x, G.py[i] + 2, w, 13);
+      ctx.fillStyle = '#16232e';
+      ctx.fillText(t, x + w / 2, G.py[i] + 8.5);
+    }
+    ctx.restore();
   }
 
   /* A selected tile keeps its colour and gains a border — dark outside,
-     white inside, drawn before the cluster outlines so both stay readable. */
+     white inside. */
   if (state.selection.size) {
     ctx.save();
     for (let i = 0; i < n; i++) {
       if (!state.selection.has(sorted[i].uid)) continue;
-      const x = (i % cols) * tile, y = Math.floor(i / cols) * tile;
+      const x = G.px[i], y = G.py[i];
       ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,20,30,0.9)';
       ctx.strokeRect(x + 1.8, y + 1.8, tile - 3.6, tile - 3.6);
       ctx.lineWidth = 1.4; ctx.strokeStyle = '#ffffff';
       ctx.strokeRect(x + 1.8, y + 1.8, tile - 3.6, tile - 3.6);
     }
     ctx.restore();
-  }
-
-  // Second pass: draw per-edge polygon outlines around each cluster (adaptive contrast)
-  if (showBorders && new Set(sorted.map(p => p.label)).size > 1) {
-    const bw = 2;
-    const edgeColor = (lumA, lumB) =>
-      (lumA + lumB) / 2 > 0.25 ? 'rgba(0,0,0,0.85)' : 'rgba(255,255,255,0.85)';
-
-    for (let i = 0; i < n; i++) {
-      const col = i % cols, row = Math.floor(i / cols);
-      const label = sorted[i].label;
-      const lum  = sorted[i].c.lum;
-      const x = col * tile, y = row * tile;
-
-      // Top edge: canvas edge OR different cluster above
-      const topI = (row - 1) * cols + col;
-      if (row === 0 || sorted[topI].label !== label) {
-        ctx.fillStyle = edgeColor(lum, row === 0 ? lum : sorted[topI].c.lum);
-        ctx.fillRect(x, y, tile, bw);
-      }
-      // Bottom edge: canvas edge OR different cluster below
-      const botI = (row + 1) * cols + col;
-      if (botI >= n || sorted[botI].label !== label) {
-        ctx.fillStyle = edgeColor(lum, botI >= n ? lum : sorted[botI].c.lum);
-        ctx.fillRect(x, y + tile - bw, tile, bw);
-      }
-      // Left edge: canvas edge OR different cluster to the left
-      const leftI = row * cols + (col - 1);
-      if (col === 0 || sorted[leftI].label !== label) {
-        ctx.fillStyle = edgeColor(lum, col === 0 ? lum : sorted[leftI].c.lum);
-        ctx.fillRect(x, y, bw, tile);
-      }
-      // Right edge: canvas edge OR different cluster to the right
-      const rightI = row * cols + (col + 1);
-      if (col + 1 >= cols || rightI >= n || sorted[rightI].label !== label) {
-        const rLum = (col + 1 >= cols || rightI >= n) ? lum : sorted[rightI].c.lum;
-        ctx.fillStyle = edgeColor(lum, rLum);
-        ctx.fillRect(x + tile - bw, y, bw, tile);
-      }
-    }
   }
 }
 
@@ -4131,10 +4248,8 @@ function clearHover() { showHover(null); }
 
 function attachStripHover(canvas, sorted) {
   canvas.addEventListener('mousemove', e => {
-    const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const idx = Math.max(0, Math.min(sorted.length - 1, Math.floor((x / rect.width) * sorted.length)));
-    showHover(sorted[idx]);
+    const idx = stripIndexAt(canvas, e, sorted.length);
+    showHover(idx >= 0 ? sorted[idx] : null);
   });
   canvas.addEventListener('mouseleave', clearHover);
 }
@@ -4582,8 +4697,7 @@ function showCsvPane() {
 
 // Column mode toggle
 function setColMode(mode) {
-  document.querySelectorAll('[data-colmode]').forEach(b => b.classList.remove('active'));
-  document.querySelector(`[data-colmode="${mode}"]`)?.classList.add('active');
+  $('colMode').value = mode;
   state.colMode = mode;
   $('singleColPicker').classList.toggle('hidden', mode !== 'single');
   $('rgbColPicker').classList.toggle('hidden', mode !== 'rgb');
@@ -4593,9 +4707,7 @@ function setColMode(mode) {
   $('lchColPicker').classList.toggle('hidden', mode !== 'lch');
 }
 
-document.querySelectorAll('[data-colmode]').forEach(btn => {
-  btn.addEventListener('click', () => setColMode(btn.dataset.colmode));
-});
+$('colMode').addEventListener('change', e => setColMode(e.target.value));
 
 $('btnLoadCsv').addEventListener('click', () => {
   if (!state.csvData) return;
@@ -5743,6 +5855,10 @@ function setLoadedColours(colors) {
   const inp = document.getElementById('inputSection');
   if (inp && inp.open && !state._inputStepped && !state._loadingExample) {
     state._inputStepped = true; inp.open = false;
+    /* Hand the reader on to the next step rather than leaving every
+       section shut. */
+    const nxt = document.getElementById('clusterSection');
+    if (nxt) nxt.open = true;
   }
   state.fullColors = colors;
   state.rawColors  = colors;
@@ -6151,23 +6267,22 @@ function canvasRect(canvas, b) {
 
 function pickStrip(canvas, sorted, b) {
   const n = sorted.length; if (!n) return [];
-  const q = canvasRect(canvas, b), W = canvas.width;
-  const i0 = Math.max(0, Math.floor((q.l / W) * n));
-  const i1 = Math.min(n - 1, Math.ceil((q.r / W) * n) - 1);
+  const q = canvasRect(canvas, b), L = canvas._strip;
   const out = [];
-  for (let i = i0; i <= i1; i++) out.push(sorted[i].uid);
+  for (let i = 0; i < n; i++) {
+    const x0 = L ? L.xs[i] : (i / n) * canvas.width, x1 = L ? L.xe[i] : ((i + 1) / n) * canvas.width;
+    if (x1 > q.l && x0 < q.r) out.push(sorted[i].uid);
+  }
   return out;
 }
 
 function pickGrid(canvas, sorted, b) {
   const n = sorted.length; if (!n) return [];
-  const q = canvasRect(canvas, b), W = canvas.width;
-  const targetTile = Math.max(8, Math.min(48, Math.round(W / Math.ceil(Math.sqrt(n)))));
-  const cols = Math.max(1, Math.floor(W / targetTile));
-  const tile = Math.floor(W / cols);
-  const out = [];
+  const q = canvasRect(canvas, b), G = canvas._grid;
+  if (!G) return [];
+  const tile = G.tile, out = [];
   for (let i = 0; i < n; i++) {
-    const x = (i % cols) * tile, y = Math.floor(i / cols) * tile;
+    const x = G.px[i], y = G.py[i];
     if (x + tile > q.l && x < q.r && y + tile > q.t && y < q.b) out.push(sorted[i].uid);
   }
   return out;
@@ -6331,18 +6446,17 @@ function attachWheelInteraction(canvas, sorted) {
    same thing on every tab. */
 function stripIndexAt(canvas, e, n) {
   const rect = canvas.getBoundingClientRect();
-  return Math.max(0, Math.min(n - 1, Math.floor(((e.clientX - rect.left) / rect.width) * n)));
+  const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+  if (canvas._strip && canvas._strip.n === n) return stripIndexFromX(canvas._strip, x);
+  return Math.max(0, Math.min(n - 1, Math.floor((x / canvas.width) * n)));
 }
 function gridIndexAt(canvas, e, n) {
   const rect = canvas.getBoundingClientRect();
-  const W = canvas.width;
-  const targetTile = Math.max(8, Math.min(48, Math.round(W / Math.ceil(Math.sqrt(n)))));
-  const cols = Math.max(1, Math.floor(W / targetTile));
-  const tile = Math.floor(W / cols);
   const x = (e.clientX - rect.left) * (canvas.width / rect.width);
   const y = (e.clientY - rect.top)  * (canvas.height / rect.height);
-  const idx = Math.floor(y / tile) * cols + Math.floor(x / tile);
-  return (idx >= 0 && idx < n) ? idx : -1;
+  const G = canvas._grid;
+  if (!G || G.n !== n) return -1;
+  return gridIndexFromXY(G, x, y);
 }
 function attachCanvasClick(canvas, sorted, indexAt) {
   canvas.style.cursor = state.selMode ? 'crosshair' : 'pointer';
@@ -6402,9 +6516,14 @@ const SEC_KEY = 'vom-visualizer-sections';
 function loadSectionState() {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(SEC_KEY) || 'null'); } catch (e) {}
-  document.querySelectorAll('.lm-sec').forEach(d => {
-    if (saved && d.id in saved) d.open = !!saved[d.id];
+  const secs = [...document.querySelectorAll('.lm-sec')];
+  secs.forEach(d => { if (saved && d.id in saved) d.open = !!saved[d.id]; });
+  /* One section open at a time, so the panel never runs off the screen. */
+  const firstOpen = secs.find(d => d.open);
+  secs.forEach(d => { if (d !== firstOpen) d.open = false; });
+  secs.forEach(d => {
     d.addEventListener('toggle', () => {
+      if (d.open) secs.forEach(o => { if (o !== d && o.open) o.open = false; });
       const cur = {};
       document.querySelectorAll('.lm-sec').forEach(s => { cur[s.id] = s.open; });
       try { localStorage.setItem(SEC_KEY, JSON.stringify(cur)); } catch (e) {}

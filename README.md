@@ -14,6 +14,8 @@ and displayed across multiple visualization types.
 - **K-means clustering** — groups colours perceptually using LAB or HSL colour space, 2–30 clusters
 - **Sort options** — by cluster, hue, saturation, lightness, or perceptual luminance
 - **Four views** — Colour Strip, Colour Grid, Scatter (H×L, H×S, 3D H/S/L), and Colour Wheel
+- **Separated clusters** — the strip leaves a gap between clusters with a band in each cluster's average colour; the grid starts each cluster on its own row
+- **Strip scale with a colour ramp** — when the strip is sorted by a channel, a ramp under it shows what each value looks like (the hue itself, grey for lightness, green–red for a*), and scale labels never overlap
 - **Cluster statistics** — per-cluster stats panel
 - **Export** — PNG or CSV, including PNGs of Scatter and the 3D wheel
 
